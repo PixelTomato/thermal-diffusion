@@ -45,7 +45,7 @@ def inputs(grid):
     end_timer("input")
 
 
-def simulate(front, back, temp, clock):
+def simulate(front, back, temp):
     start_timer("simulation")
 
     np.copyto(temp, front[2:, 1:-1])
@@ -54,7 +54,7 @@ def simulate(front, back, temp, clock):
     temp += front[1:-1, :-2]
     temp -= 4.0 * back[1:-1, 1:-1]
 
-    temp *= 0.125
+    temp *= FOURIER
     np.add(front[1:-1, 1:-1], temp, out=back[1:-1, 1:-1])
 
     back[0, :] = back[1, :]
@@ -165,7 +165,7 @@ def main():
 
         inputs(front_grid)
 
-        front_grid, back_grid = simulate(front_grid, back_grid, temp_grid, clock)
+        front_grid, back_grid = simulate(front_grid, back_grid, temp_grid)
 
         render(screen, front_grid, grid_surf, colormap)
 
