@@ -9,7 +9,9 @@ HEIGHT = 720 // 2
 SCALE = 2
 
 AMBIENT_TEMP = 293.15
-THERMAL_DIFF = 1.17e-5
+FOURIER = 0.125
+MAX_TEMP = 4000.0
+MOUSE_SIZE = 2
 
 debug_items = {}
 
@@ -30,60 +32,52 @@ def inputs(grid):
     start_timer("input")
 
     mouse_x, mouse_y = pygame.mouse.get_pos()
-    mouse_x = max(1, min(mouse_x // SCALE, WIDTH - 2))
-    mouse_y = max(1, min(mouse_y // SCALE, HEIGHT - 2))
+    mouse_x = max(2, min(mouse_x // SCALE, WIDTH - 3))
+    mouse_y = max(2, min(mouse_y // SCALE, HEIGHT - 3))
 
     if pygame.mouse.get_pressed()[0]:
-        grid[mouse_x, mouse_y] = 3310.0
+        grid[mouse_x - 2 : mouse_x + 3, mouse_y - 2 : mouse_y + 3] = 3310.0
     elif pygame.mouse.get_pressed()[2]:
-        grid[mouse_x, mouse_y] = 0.0
+        grid[mouse_x - 2 : mouse_x + 3, mouse_y - 2 : mouse_y + 3] = 0.0
 
     set_debug("mouse temp", grid[mouse_x, mouse_y], "K")
 
     end_timer("input")
 
 
-def simulate(grid):
+def simulate(front, back, temp, clock):
     start_timer("simulation")
 
-    width, height = grid.shape
+    np.copyto(temp, front[2:, 1:-1])
+    temp += front[:-2, 1:-1]
+    temp += front[1:-1, 2:]
+    temp += front[1:-1, :-2]
+    temp -= 4.0 * back[1:-1, 1:-1]
 
-    grid[1 : width - 1, 1 : height - 1] = (
-        grid[2 : width - 0, 2 : height - 0]
-        + grid[1 : width - 1, 2 : height - 0]
-        + grid[0 : width - 2, 2 : height - 0]
-        + grid[2 : width - 0, 1 : height - 1]
-        + grid[1 : width - 1, 1 : height - 1]
-        + grid[0 : width - 2, 1 : height - 1]
-        + grid[2 : width - 0, 0 : height - 2]
-        + grid[1 : width - 1, 0 : height - 2]
-        + grid[0 : width - 2, 0 : height - 2]
-    ) / 9
+    temp *= 0.125
+    np.add(front[1:-1, 1:-1], temp, out=back[1:-1, 1:-1])
+
+    back[0, :] = back[1, :]
+    back[-1, :] = back[-2, :]
+    back[:, 0] = back[:, 1]
+    back[:, -1] = back[:, -2]
 
     end_timer("simulation")
 
+    return back, front
 
-def render(screen, grid, grid_surf):
+
+def render(screen, front_grid, grid_surf, colormap):
     start_timer("render")
 
     pixels = pygame.surfarray.pixels3d(grid_surf)
-
-    red = grid + 100
-    green = np.sqrt(grid) * 2 + 100
-    blue = np.sqrt(grid) + 100
-
-    pixels[:, :, 0] = red.clip(0, 255)
-    pixels[:, :, 1] = green.clip(0, 255)
-    pixels[:, :, 2] = blue.clip(0, 255)
-
+    pixels[:] = colormap[np.clip(front_grid, 0, MAX_TEMP).astype(np.uint32)]
     del pixels
 
     end_timer("render")
 
     start_timer("scaling")
-
     pygame.transform.scale_by(grid_surf, SCALE, screen)
-
     end_timer("scaling")
 
 
@@ -100,18 +94,64 @@ def debug(screen, font):
     screen.blit(debug_surf, (5, 5))
 
 
+def build_colormap():
+    temps = np.arange(int(MAX_TEMP) + 1)
+    colors = np.zeros((int(MAX_TEMP) + 1, 3))
+
+    # chromacity via Tanner Helland
+    t = np.maximum(temps, 1000.0) / 100.0
+
+    colors[:, 0] = np.where(
+        t <= 66.0,
+        255.0,
+        329.698727446 * np.maximum(t - 60.0, 1e-9) ** -0.1332047592,
+    )
+
+    colors[:, 1] = np.where(
+        t <= 66.0,
+        99.4708025861 * np.log(t) - 161.1195681661,
+        288.1221695283 * np.maximum(t - 60.0, 1e-9) ** -0.0755148492,
+    )
+
+    colors[:, 2] = np.where(
+        t >= 66.0,
+        255.0,
+        np.where(
+            t <= 19.0,
+            0.0,
+            138.5177312231 * np.log(np.maximum(t - 10.0, 1e-9)) - 305.0447927307,
+        ),
+    )
+
+    colors = np.clip(colors, 0.0, 255.0)
+
+    # brightness according to draper point
+    normalized = np.clip((temps - 750.0) / (1150.0 - 750.0), 0.0, 1.0)
+    brightness = (normalized**2) * (3.0 - 2.0 * normalized)
+    colors *= brightness[:, np.newaxis]
+
+    # base color
+    colors += 35.0
+
+    return np.clip(colors, 0.0, 255.0).astype(np.uint8)
+
+
 def main():
     pygame.init()
 
     pygame.display.set_caption("Thermal Propagation")
 
-    screen = pygame.display.set_mode((WIDTH * SCALE, HEIGHT * SCALE), 0, 0, 0, True)
+    screen = pygame.display.set_mode((WIDTH * SCALE, HEIGHT * SCALE))
 
     font = pygame.freetype.SysFont("consolas, menlo, ubuntumono, monospace", 12)
 
     grid_surf = pygame.Surface((WIDTH, HEIGHT))
 
-    grid = np.ones(shape=(WIDTH, HEIGHT)) * 20.0
+    front_grid = np.full((WIDTH, HEIGHT), AMBIENT_TEMP, np.float32)
+    back_grid = np.full_like(front_grid, AMBIENT_TEMP)
+    temp_grid = np.zeros((WIDTH - 2, HEIGHT - 2), np.float32)
+
+    colormap = build_colormap()
 
     clock = pygame.time.Clock()
 
@@ -123,11 +163,11 @@ def main():
 
         set_debug("fps", clock.get_fps())
 
-        inputs(grid)
+        inputs(front_grid)
 
-        simulate(grid)
+        front_grid, back_grid = simulate(front_grid, back_grid, temp_grid, clock)
 
-        render(screen, grid, grid_surf)
+        render(screen, front_grid, grid_surf, colormap)
 
         debug(screen, font)
 
