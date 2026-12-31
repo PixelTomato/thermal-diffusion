@@ -16,7 +16,7 @@ def start_timer(name):
 
 
 def end_timer(name):
-    debug_items[name][0] = perf_counter() - debug_items[name][0]
+    debug_items[name][0] = (perf_counter() - debug_items[name][0]) * 1000
 
 
 def set_debug(name, value, unit=""):
