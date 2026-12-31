@@ -78,10 +78,8 @@ def debug(screen, font):
     debug_surf = pygame.Surface(debug_rect.size, pygame.SRCALPHA)
     pygame.draw.rect(debug_surf, (0, 0, 0, 128), debug_rect, border_radius=5)
 
-    y = 5
-    for name, value in debug_items.items():
-        font.render_to(debug_surf, (5, y), f"{name}: {value[0]:.3f} {value[1]}", (255, 255, 255))
-        y += 16
+    for y, (name, (value, unit)) in enumerate(debug_items.items()):
+        font.render_to(debug_surf, (5, y * 16 + 5), f"{name}: {value:.3f} {unit}", (255, 255, 255))
 
     screen.blit(debug_surf, (5, 5))
 
