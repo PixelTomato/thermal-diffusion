@@ -42,8 +42,7 @@ def inputs(grid):
 def simulate(grid):
     start_timer("simulation")
 
-    width = grid.shape[0]
-    height = grid.shape[1]
+    width, height = grid.shape
 
     grid[1 : width - 1, 1 : height - 1] = (
         grid[2 : width - 0, 2 : height - 0]
@@ -78,18 +77,18 @@ def render(screen, grid, grid_surf):
     end_timer("render")
 
     start_timer("scaling")
-    
+
     pygame.transform.scale_by(grid_surf, SCALE, screen)
 
     end_timer("scaling")
 
 
 def debug(screen, font, clock):
-    font.render_to(screen, (5, 5), f"FPS: {round(clock.get_fps(), 2)}", (255, 255, 255))
-    font.render_to(screen, (5, 30), f"Input: {get_timer('input')} ms", (255, 255, 255))
-    font.render_to(screen, (5, 55), f"Simulation: {get_timer('simulation')} ms", (255, 255, 255))
-    font.render_to(screen, (5, 80), f"Render: {get_timer('render')} ms", (255, 255, 255))
-    font.render_to(screen, (5, 105), f"Scaling: {get_timer('scaling')} ms", (255, 255, 255))
+    font.render_to(screen, (5, 5), f"fps: {clock.get_fps():.2f}", (255, 255, 255))
+    font.render_to(screen, (5, 30), f"input: {get_timer('input')} ms", (255, 255, 255))
+    font.render_to(screen, (5, 55), f"simulation: {get_timer('simulation')} ms", (255, 255, 255))
+    font.render_to(screen, (5, 80), f"render: {get_timer('render')} ms", (255, 255, 255))
+    font.render_to(screen, (5, 105), f"scaling: {get_timer('scaling')} ms", (255, 255, 255))
 
 
 def main():
@@ -102,7 +101,6 @@ def main():
     font = pygame.freetype.SysFont("Arial", 24)
 
     grid_surf = pygame.Surface((WIDTH, HEIGHT))
-    grid_surf.fill((100, 100, 100))
 
     grid = np.zeros(shape=(WIDTH, HEIGHT))
 
