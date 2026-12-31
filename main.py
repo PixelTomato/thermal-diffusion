@@ -24,27 +24,11 @@ def get_timer(name):
     return round(timers[name] * 1000, 3)
 
 
-pygame.init()
-
-pygame.display.set_caption("Thermal Propagation")
-
-screen = pygame.display.set_mode((WIDTH * SCALE, HEIGHT * SCALE), 0, 0, 0, True)
-
-font = pygame.freetype.SysFont("Arial", 24)
-
-grid_view = pygame.Surface((WIDTH, HEIGHT))
-grid_view.fill((100, 100, 100))
-
-grid = np.zeros(shape=(WIDTH, HEIGHT))
-
-clock = pygame.time.Clock()
-
-
 def get_color(temp):
     return (max(0, min(255, temp + 100)), max(0, min(255, sqrt(temp) * 2 + 100)), max(0, min(255, sqrt(temp) + 100)))
 
 
-def inputs():
+def inputs(grid):
     start_timer("input")
     mouse_x, mouse_y = pygame.mouse.get_pos()
 
@@ -58,7 +42,7 @@ def inputs():
     end_timer("input")
 
 
-def simulate():
+def simulate(grid):
     start_timer("simulation")
     width = grid.shape[0]
     height = grid.shape[1]
@@ -77,7 +61,7 @@ def simulate():
     end_timer("simulation")
 
 
-def render():
+def render(screen, grid, grid_surf):
     # starting method 32ish ms avg.
     start_timer("render")
 
@@ -87,7 +71,7 @@ def render():
 
     # new method 0.0-something ms avg.
 
-    pixels = pygame.surfarray.pixels3d(grid_view)
+    pixels = pygame.surfarray.pixels3d(grid_surf)
 
     # (max(0, min(255, temp + 100)), max(0, min(255, sqrt(temp) * 2 + 100)), max(0, min(255, sqrt(temp) + 100)))
 
@@ -104,11 +88,11 @@ def render():
     end_timer("render")
 
     start_timer("scaling")
-    pygame.transform.scale_by(grid_view, SCALE, screen)
+    pygame.transform.scale_by(grid_surf, SCALE, screen)
     end_timer("scaling")
 
 
-def debug():
+def debug(screen, font, clock):
     font.render_to(screen, (5, 5), f"FPS: {round(clock.get_fps(), 2)}", (255, 255, 255))
     font.render_to(screen, (5, 30), f"Input: {get_timer('input')} ms", (255, 255, 255))
     font.render_to(screen, (5, 55), f"Simulation: {get_timer('simulation')} ms", (255, 255, 255))
@@ -116,22 +100,42 @@ def debug():
     font.render_to(screen, (5, 105), f"Scaling: {get_timer('scaling')} ms", (255, 255, 255))
 
 
-running = True
-while running:
-    for event in pygame.event.get():
-        if event.type == pygame.QUIT:
-            running = False
+def main():
+    pygame.init()
 
-    inputs()
+    pygame.display.set_caption("Thermal Propagation")
 
-    simulate()
+    screen = pygame.display.set_mode((WIDTH * SCALE, HEIGHT * SCALE), 0, 0, 0, True)
 
-    render()
+    font = pygame.freetype.SysFont("Arial", 24)
 
-    debug()
+    grid_surf = pygame.Surface((WIDTH, HEIGHT))
+    grid_surf.fill((100, 100, 100))
 
-    pygame.display.flip()
+    grid = np.zeros(shape=(WIDTH, HEIGHT))
 
-    clock.tick()
+    clock = pygame.time.Clock()
 
-pygame.quit()
+    running = True
+    while running:
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                running = False
+
+        inputs(grid)
+
+        simulate(grid)
+
+        render(screen, grid, grid_surf)
+
+        debug(screen, font, clock)
+
+        pygame.display.flip()
+
+        clock.tick()
+
+    pygame.quit()
+
+
+if __name__ == "__main__":
+    main()
