@@ -1,10 +1,10 @@
 # thermal-diffusion
 ![A screenshot of the application. The background is gray with blobs of glowing orange and white heat. A debug menu in the top left shows temperature at the mouse in Kelvin along with profiling information.](demo.png)
-A simulation of thermal propogation through steel. Click with the left mouse button to target an area with a blowtorch, bringing it to roughly 3,310 K. Click with the right mouse button to instantly cool the targeted region to 0 K.
+A simulation of thermal propagation through steel. Click with the left mouse button to heat the region under the cursor to 3,310 K. Click with the right mouse button to instantly cool the targeted region to 0 K.
 
-The heat transfer is visualized using a approximate temperature-based blackbody colormap for carbon steel.
+The heat transfer is visualized using an approximate temperature-based blackbody colormap for carbon steel.
 
-This project is not intended to perfectly simulate real-world material properties and thermodynamics. Instead, it serves as a optimization experiment (direct pixel buffers and vectorization) as well as a visual aid for exploring the mechanics behind heat transfer.
+This project is not intended to simulate real-world material properties and thermodynamics perfectly. Instead, it serves as an optimization experiment (direct pixel buffers and vectorization) and a visual aid for exploring the mechanics of heat transfer.
 
 ## Run Locally
 
@@ -14,7 +14,7 @@ This project is not intended to perfectly simulate real-world material propertie
 git clone https://github.com/PixelTomato/thermal-diffusion.git
 ```
 
-2. Select project directory
+2. Select the project directory
 
 ```bash
 cd thermal-diffusion
