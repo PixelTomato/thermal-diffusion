@@ -1,3 +1,4 @@
+from contextlib import contextmanager
 from time import perf_counter
 
 import numpy as np
@@ -16,69 +17,60 @@ TOOL_SIZE = 2
 debug_items = {}
 
 
-def start_timer(name):
-    debug_items[name] = [perf_counter(), "ms"]
+@contextmanager
+def debug_timer(name):
+    start = perf_counter()
+
+    yield
+
+    debug_items[name] = [(perf_counter() - start) * 1000.0, "ms"]
 
 
-def end_timer(name):
-    debug_items[name][0] = (perf_counter() - debug_items[name][0]) * 1000.0
-
-
-def set_debug(name, value, unit=""):
+def debug_value(name, value, unit=""):
     debug_items[name] = [value, unit]
 
 
 def inputs(grid):
-    start_timer("input")
+    with debug_timer("input"):
+        x, y = pygame.mouse.get_pos()
+        x = max(TOOL_SIZE, min(x // SCALE, WIDTH - TOOL_SIZE - 1))
+        y = max(TOOL_SIZE, min(y // SCALE, HEIGHT - TOOL_SIZE - 1))
 
-    x, y = pygame.mouse.get_pos()
-    x = max(TOOL_SIZE, min(x // SCALE, WIDTH - TOOL_SIZE - 1))
-    y = max(TOOL_SIZE, min(y // SCALE, HEIGHT - TOOL_SIZE - 1))
+        pressed = pygame.mouse.get_pressed()
 
-    pressed = pygame.mouse.get_pressed()
+        if pressed[0] or pressed[2]:
+            grid[x - TOOL_SIZE : x + TOOL_SIZE + 1, y - TOOL_SIZE : y + TOOL_SIZE + 1] = 3310.0 if pressed[0] else 0.0
 
-    if pressed[0] or pressed[2]:
-        grid[x - TOOL_SIZE : x + TOOL_SIZE + 1, y - TOOL_SIZE : y + TOOL_SIZE + 1] = 3310.0 if pressed[0] else 0.0
-
-    set_debug("mouse temp", grid[x, y], "K")
-
-    end_timer("input")
+        debug_value("mouse temp", grid[x, y], "K")
 
 
 def simulate(front, back, temp):
-    start_timer("simulation")
+    with debug_timer("simulation"):
+        np.copyto(temp, front[2:, 1:-1])
+        temp += front[:-2, 1:-1]
+        temp += front[1:-1, 2:]
+        temp += front[1:-1, :-2]
+        temp -= 4.0 * back[1:-1, 1:-1]
 
-    np.copyto(temp, front[2:, 1:-1])
-    temp += front[:-2, 1:-1]
-    temp += front[1:-1, 2:]
-    temp += front[1:-1, :-2]
-    temp -= 4.0 * back[1:-1, 1:-1]
+        temp *= FOURIER
+        np.add(front[1:-1, 1:-1], temp, out=back[1:-1, 1:-1])
 
-    temp *= FOURIER
-    np.add(front[1:-1, 1:-1], temp, out=back[1:-1, 1:-1])
-
-    back[0, :] = back[1, :]
-    back[-1, :] = back[-2, :]
-    back[:, 0] = back[:, 1]
-    back[:, -1] = back[:, -2]
-
-    end_timer("simulation")
+        back[0, :] = back[1, :]
+        back[-1, :] = back[-2, :]
+        back[:, 0] = back[:, 1]
+        back[:, -1] = back[:, -2]
 
     return back, front
 
 
 def render(screen, front_grid, grid_surf, colormap):
-    start_timer("render")
+    with debug_timer("render"):
+        pixels = pygame.surfarray.pixels3d(grid_surf)
+        pixels[:] = colormap[np.clip(front_grid, 0, MAX_TEMP).astype(np.uint32)]
+        del pixels
 
-    pixels = pygame.surfarray.pixels3d(grid_surf)
-    pixels[:] = colormap[np.clip(front_grid, 0, MAX_TEMP).astype(np.uint32)]
-    del pixels
-
-    end_timer("render")
-
-    start_timer("scaling")
-    pygame.transform.scale_by(grid_surf, SCALE, screen)
-    end_timer("scaling")
+    with debug_timer("scaling"):
+        pygame.transform.scale_by(grid_surf, SCALE, screen)
 
 
 def debug(screen, font):
@@ -125,7 +117,7 @@ def build_colormap():
 
     colors = np.clip(colors, 0.0, 255.0)
 
-    # brightness according to draper point
+    # brightness according to Draper point
     normalized = np.clip((temps - 750.0) / (1150.0 - 750.0), 0.0, 1.0)
     brightness = (normalized**2) * (3.0 - 2.0 * normalized)
     colors *= brightness[:, np.newaxis]
@@ -161,7 +153,7 @@ def main():
             if event.type == pygame.QUIT:
                 running = False
 
-        set_debug("fps", clock.get_fps())
+        debug_value("fps", clock.get_fps())
 
         inputs(front_grid)
 
