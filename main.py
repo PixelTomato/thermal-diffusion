@@ -8,6 +8,9 @@ WIDTH = 1080 // 2
 HEIGHT = 720 // 2
 SCALE = 2
 
+AMBIENT_TEMP = 293.15
+THERMAL_DIFF = 1.17e-5
+
 debug_items = {}
 
 
@@ -16,7 +19,7 @@ def start_timer(name):
 
 
 def end_timer(name):
-    debug_items[name][0] = (perf_counter() - debug_items[name][0]) * 1000
+    debug_items[name][0] = (perf_counter() - debug_items[name][0]) * 1000.0
 
 
 def set_debug(name, value, unit=""):
@@ -27,14 +30,15 @@ def inputs(grid):
     start_timer("input")
 
     mouse_x, mouse_y = pygame.mouse.get_pos()
-
-    mouse_x = max(0, min(mouse_x // SCALE, WIDTH - 1))
-    mouse_y = max(0, min(mouse_y // SCALE, HEIGHT - 1))
+    mouse_x = max(1, min(mouse_x // SCALE, WIDTH - 2))
+    mouse_y = max(1, min(mouse_y // SCALE, HEIGHT - 2))
 
     if pygame.mouse.get_pressed()[0]:
-        grid[mouse_x][mouse_y] += 10000
+        grid[mouse_x, mouse_y] = 3310.0
     elif pygame.mouse.get_pressed()[2]:
-        grid[mouse_x][mouse_y] = 0
+        grid[mouse_x, mouse_y] = 0.0
+
+    set_debug("mouse temp", grid[mouse_x, mouse_y], "K")
 
     end_timer("input")
 
@@ -84,7 +88,7 @@ def render(screen, grid, grid_surf):
 
 
 def debug(screen, font):
-    debug_rect = pygame.Rect(0, 0, 160, len(debug_items) * 16 + 4)
+    debug_rect = pygame.Rect(0, 0, 170, len(debug_items) * 16 + 4)
     debug_surf = pygame.Surface(debug_rect.size, pygame.SRCALPHA)
     pygame.draw.rect(debug_surf, (0, 0, 0, 128), debug_rect, border_radius=5)
 
@@ -107,7 +111,7 @@ def main():
 
     grid_surf = pygame.Surface((WIDTH, HEIGHT))
 
-    grid = np.zeros(shape=(WIDTH, HEIGHT))
+    grid = np.ones(shape=(WIDTH, HEIGHT)) * 20.0
 
     clock = pygame.time.Clock()
 
