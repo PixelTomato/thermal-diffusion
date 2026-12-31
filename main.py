@@ -11,7 +11,7 @@ SCALE = 2
 AMBIENT_TEMP = 293.15
 FOURIER = 0.125
 MAX_TEMP = 4000.0
-MOUSE_SIZE = 2
+TOOL_SIZE = 2
 
 debug_items = {}
 
@@ -31,16 +31,16 @@ def set_debug(name, value, unit=""):
 def inputs(grid):
     start_timer("input")
 
-    mouse_x, mouse_y = pygame.mouse.get_pos()
-    mouse_x = max(2, min(mouse_x // SCALE, WIDTH - 3))
-    mouse_y = max(2, min(mouse_y // SCALE, HEIGHT - 3))
+    x, y = pygame.mouse.get_pos()
+    x = max(TOOL_SIZE, min(x // SCALE, WIDTH - TOOL_SIZE - 1))
+    y = max(TOOL_SIZE, min(y // SCALE, HEIGHT - TOOL_SIZE - 1))
 
-    if pygame.mouse.get_pressed()[0]:
-        grid[mouse_x - 2 : mouse_x + 3, mouse_y - 2 : mouse_y + 3] = 3310.0
-    elif pygame.mouse.get_pressed()[2]:
-        grid[mouse_x - 2 : mouse_x + 3, mouse_y - 2 : mouse_y + 3] = 0.0
+    pressed = pygame.mouse.get_pressed()
 
-    set_debug("mouse temp", grid[mouse_x, mouse_y], "K")
+    if pressed[0] or pressed[2]:
+        grid[x - TOOL_SIZE : x + TOOL_SIZE + 1, y - TOOL_SIZE : y + TOOL_SIZE + 1] = 3310.0 if pressed[0] else 0.0
+
+    set_debug("mouse temp", grid[x, y], "K")
 
     end_timer("input")
 
