@@ -8,19 +8,19 @@ WIDTH = 1080 // 2
 HEIGHT = 720 // 2
 SCALE = 2
 
-timers = {}
+debug_items = {}
 
 
 def start_timer(name):
-    timers[name] = perf_counter()
+    debug_items[name] = [perf_counter(), "ms"]
 
 
 def end_timer(name):
-    timers[name] = perf_counter() - timers[name]
+    debug_items[name][0] = perf_counter() - debug_items[name][0]
 
 
-def get_timer(name):
-    return round(timers[name] * 1000, 3)
+def set_debug(name, value, unit=""):
+    debug_items[name] = [value, unit]
 
 
 def inputs(grid):
@@ -83,12 +83,17 @@ def render(screen, grid, grid_surf):
     end_timer("scaling")
 
 
-def debug(screen, font, clock):
-    font.render_to(screen, (5, 5), f"fps: {clock.get_fps():.2f}", (255, 255, 255))
-    font.render_to(screen, (5, 30), f"input: {get_timer('input')} ms", (255, 255, 255))
-    font.render_to(screen, (5, 55), f"simulation: {get_timer('simulation')} ms", (255, 255, 255))
-    font.render_to(screen, (5, 80), f"render: {get_timer('render')} ms", (255, 255, 255))
-    font.render_to(screen, (5, 105), f"scaling: {get_timer('scaling')} ms", (255, 255, 255))
+def debug(screen, font):
+    debug_rect = pygame.Rect(0, 0, 160, len(debug_items) * 16 + 4)
+    debug_surf = pygame.Surface(debug_rect.size, pygame.SRCALPHA)
+    pygame.draw.rect(debug_surf, (0, 0, 0, 128), debug_rect, border_radius=5)
+
+    y = 5
+    for name, value in debug_items.items():
+        font.render_to(debug_surf, (5, y), f"{name}: {value[0]:.3f} {value[1]}", (255, 255, 255))
+        y += 16
+
+    screen.blit(debug_surf, (5, 5))
 
 
 def main():
@@ -98,7 +103,7 @@ def main():
 
     screen = pygame.display.set_mode((WIDTH * SCALE, HEIGHT * SCALE), 0, 0, 0, True)
 
-    font = pygame.freetype.SysFont("Arial", 24)
+    font = pygame.freetype.SysFont("consolas, menlo, ubuntumono, monospace", 12)
 
     grid_surf = pygame.Surface((WIDTH, HEIGHT))
 
@@ -112,13 +117,15 @@ def main():
             if event.type == pygame.QUIT:
                 running = False
 
+        set_debug("fps", clock.get_fps())
+
         inputs(grid)
 
         simulate(grid)
 
         render(screen, grid, grid_surf)
 
-        debug(screen, font, clock)
+        debug(screen, font)
 
         pygame.display.flip()
 
